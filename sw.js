@@ -1,58 +1,28 @@
-/* Ephemeral Cypher SW v2.1.0 */
-const CACHE = "ephemeral-cypher-210";
-const ASSETS = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icon-192.png",
-  "./icon-512.png"
-];
-
-self.addEventListener("install", event => {
-  self.skipWaiting();
-  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS)));
-});
-
-self.addEventListener("activate", event => {
-  event.waitUntil((async () => {
-    const keys = await caches.keys();
-    await Promise.all(keys.filter(key => key !== CACHE).map(key => caches.delete(key)));
-    await self.clients.claim();
-  })());
-});
-
-self.addEventListener("fetch", event => {
-  const request = event.request;
-  const url = new URL(request.url);
-  if (url.origin !== self.location.origin || request.method !== "GET") return;
-
-  if (request.mode === "navigate") {
-    event.respondWith((async () => {
-      try {
-        const response = await fetch(request, {cache:"no-store"});
-        if (response.ok) {
-          const cache = await caches.open(CACHE);
-          cache.put("./index.html", response.clone()).catch(() => {});
-        }
-        return response;
-      } catch {
-        const cache = await caches.open(CACHE);
-        return (await cache.match("./index.html")) || (await cache.match("./")) || Response.error();
-      }
-    })());
-    return;
-  }
-
-  event.respondWith((async () => {
-    const cache = await caches.open(CACHE);
-    const cached = await cache.match(request, {ignoreSearch:true});
-    if (cached) return cached;
-    try {
-      const response = await fetch(request);
-      if (response.ok) cache.put(request, response.clone()).catch(() => {});
-      return response;
-    } catch {
-      return Response.error();
-    }
-  })());
+/* Ephemeral Cypher: public shell only. */
+const CACHE = "ephemeral-cypher-210-security1";
+const scope = new URL(self.registration.scope);
+const root = scope.href;
+const assets = ["./","./manifest.json","./icon-192.png","./icon-512.png"].map(path=>new URL(path,scope).href);
+const allowed = new Set(assets);
+self.addEventListener("install",event=>event.waitUntil((async()=>{
+ const cache=await caches.open(CACHE);
+ for(const url of assets){
+  const response=await fetch(new Request(url,{cache:"reload",credentials:"omit",redirect:"error",referrerPolicy:"no-referrer"}));
+  if(!response.ok||response.redirected||((response.headers.get("content-type")||"").includes("text/html")!==(url===root)))throw Error("Public app asset unavailable");
+  await cache.put(url,response);
+ }
+ // Let the new worker activate naturally; never force reload a working session.
+})()));
+self.addEventListener("activate",event=>event.waitUntil((async()=>{
+ for(const key of await caches.keys())if(key.startsWith("ephemeral-cypher-")&&key!==CACHE)await caches.delete(key);
+})()));
+self.addEventListener("fetch",event=>{
+ const request=event.request,url=new URL(request.url);
+ if(request.method!=="GET"||request.headers.has("Authorization")||url.origin!==scope.origin)return;
+ if(request.mode==="navigate"){
+  if(url.pathname!==scope.pathname&&url.pathname!==new URL("index.html",scope).pathname)return;
+  event.respondWith((async()=>{try{return await fetch(request,{cache:"no-store"})}catch{return (await (await caches.open(CACHE)).match(root))||Response.error()}})());return;
+ }
+ if(!allowed.has(url.href))return;
+ event.respondWith((async()=>{const cache=await caches.open(CACHE);return (await cache.match(url.href))||fetch(request)})());
 });

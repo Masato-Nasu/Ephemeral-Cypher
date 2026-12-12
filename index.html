@@ -333,6 +333,7 @@
         <div class="privacy-note" id="privacyNote"></div>
       </div>
 
+      <div class="intro-strip" role="note"><div class="privacy-note">公開ページや公開画像から作る鍵は第三者も再現できるため、機密情報の保護には使用しないでください。画像の知覚ハッシュは秘密のランダム鍵ではありません。 / Public pages and images are reproducible key material, not secret random keys. Do not rely on them for confidential data.</div></div>
       <div class="workspace">
         <section class="keys-panel">
           <div class="panel-head">
@@ -864,9 +865,8 @@
   if("serviceWorker" in navigator) {
     window.addEventListener("load",async()=>{
       try {
-        const reg=await navigator.serviceWorker.register("./sw.js?v=210",{updateViaCache:"none"});
-        reg.update?.();let reloaded=false;
-        navigator.serviceWorker.addEventListener("controllerchange",()=>{if(reloaded)return;reloaded=true;location.reload();});
+        const reg=await navigator.serviceWorker.register("./sw.js?v=210-security1",{updateViaCache:"none"});
+        reg.update?.().catch(()=>{});
       } catch(error){console.warn("Service worker registration failed",error);}
     });
   }
