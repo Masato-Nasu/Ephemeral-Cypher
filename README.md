@@ -96,3 +96,7 @@ Current version: **v0.1.7**
 ## License
 
 MIT
+
+## Security limitations / Web edition maintenance (2026-12-12)
+
+A public web page, known image, or other reproducible material is not a secret random key. Anyone able to reproduce it may be able to decrypt a matching envelope. A 64-bit perceptual image hash is not a 256-bit secret; HKDF and AES-GCM cannot add missing key entropy. Do not rely on this experimental scheme to protect sensitive information. Existing EC2, EC1, and unprefixed envelope derivation and encoding remain unchanged. The web service worker precaches only public application assets and does not force a reload during use. Close all web app tabs and reopen to activate a waiting update. This change does not update the Android APK or the separate MASATO LAB deployment.
